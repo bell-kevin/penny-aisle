@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { compareCart } from '../engine/cart.ts';
-import type { Comparison, StoreCart } from '../engine/cart.ts';
+import type { Comparison, Line, StoreCart } from '../engine/cart.ts';
 import { STARTER_CARTS } from '../engine/catalog.ts';
 import { money, sizeText } from '../engine/units.ts';
 import type { Area } from '../lib/area.ts';
@@ -46,7 +46,7 @@ export function CartPage({ area, toast }: { area: Area; toast: (t: string, undo?
         <Starters />
       ) : (
         <>
-          <Result result={result} area={area} items={cart.lines.length} />
+          <Result result={result} area={area} lines={cart.lines} />
           <section>
             <h2>{count(cart.lines.length, 'item')} in {cart.name}</h2>
             <ul className="rows">
@@ -59,7 +59,7 @@ export function CartPage({ area, toast }: { area: Area; toast: (t: string, undo?
                       <Food icon={info.icon} />
                       <span className="row__name">
                         <strong>{info.name}</strong>
-                        {result.unknown.includes(l) && <span>No price near you yet</span>}
+                        {result.stores.length > 0 && result.unknown.includes(l) && <span>No price near you yet</span>}
                       </span>
                     </a>
                     <Stepper value={Math.round(l.need / step)} name={info.name} text={sizeText(l.need, info.dim)} onChange={(n) => setNeed(l.item, n * step)} />
@@ -127,25 +127,38 @@ function Starters() {
 
 const SHOWN = 4;
 
-function Result({ result, area, items }: { result: Comparison; area: Area; items: number }) {
+function Result({ result, area, lines }: { result: Comparison; area: Area; lines: Line[] }) {
   const [all, setAll] = useState(false);
   const { stores, winner, unknown, saves, split } = result;
+  const items = lines.length;
   const priced = items - unknown.length;
-  if (!stores.length)
+  if (!stores.length) {
+    // Nothing to compare yet, but the official averages still say what a cart like this costs.
+    const usual = lines.flatMap((l) => {
+      const a = area.average(l.item);
+      return a ? [(a.cents / a.amount) * l.need] : [];
+    });
     return (
       <section className="empty">
         <p>{area.state === 'none' ? 'Set your ZIP code, then add a price or two to compare stores.' : 'No store near you has a price for these yet. Add what you paid last time and the comparing starts.'}</p>
         <a className="button" href="#add?cart=1">
           <Glyph name="tag" /> Add prices
         </a>
+        {usual.length > 0 && (
+          <p className="usual">
+            <strong>About {money(usual.reduce((n, c) => n + c, 0))}</strong> is the usual price {usual.length === items ? (items === 1 ? 'for it' : `for all ${items}`) : `for ${usual.length} of these ${items}`}, going by official averages.
+          </p>
+        )}
       </section>
     );
+  }
 
   const full = stores.filter((x) => x.full);
+  const priciest = area.store(full.at(-1)?.store ?? '')?.name;
   const heading = winner ? (
     <>
       {area.store(winner.store)?.name} is cheapest
-      {saves >= 100 && <small>{money(saves)} less than the dearest store with every price</small>}
+      {saves >= 100 && <small>{money(saves)} less than at {priciest === area.store(winner.store)?.name ? `another ${priciest}` : priciest}</small>}
     </>
   ) : full.length === 1 && stores.length === 1 ? (
     <>Only one store has prices so far</>

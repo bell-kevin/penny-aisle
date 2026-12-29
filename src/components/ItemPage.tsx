@@ -54,7 +54,7 @@ export function ItemPage({ id, area }: { id: string; area: Area }) {
         <section>
           <h2>
             {current.length === 1 ? 'One store has a price' : `Cheapest of ${current.length} stores`}
-            {saving * per.amount >= 1 && <small>{unitMoney(saving * per.amount)} less {info.per === 'each' ? 'each' : `per ${per.label}`} than the dearest</small>}
+            {saving * per.amount >= 1 && <small>{unitMoney(saving * per.amount)} less {info.per === 'each' ? 'each' : `per ${per.label}`} than the most expensive</small>}
           </h2>
           <ul className="tags">
             {current.map((o, i) => (

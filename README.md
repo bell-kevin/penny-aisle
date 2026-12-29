@@ -6,6 +6,14 @@ Which store near you is cheapest, for one grocery item or your whole cart? Think
 
 It runs in the browser on any phone, tablet or computer. There's nothing to install, no account, no ads and no tracking, and it's free and open source.
 
+<p>
+  <img src="docs/items.png" width="32%" alt="A list of groceries, each with its cheapest price nearby on a yellow shelf tag">
+  <img src="docs/item.png" width="32%" alt="Ground coffee at seven stores, sorted by price per ounce, with the cheapest in yellow">
+  <img src="docs/cart.png" width="32%" alt="A breakfast cart added up at each store: $36.05 at the cheapest, or $25.76 in two stops">
+</p>
+
+Real prices around Mountain View, California, in December 2026. Most towns start with official averages only, until somebody adds prices there.
+
 ## How to use it
 
 1. **Set your ZIP code.** The app lists the grocery stores near you.
@@ -26,7 +34,7 @@ Every price is one that somebody saw in a store. Nothing is made up, and nothing
 | [Open Prices](https://prices.openfoodfacts.org) | Open Food Facts' public price database, downloaded daily | About 52,000 prices in December 2026, but 86% of them are in California and most towns have none |
 | [Average prices](https://www.bls.gov/cpi/factsheets/average-prices.htm) | Official monthly averages from the US Bureau of Labor Statistics | 33 of the 112 everyday items, by region where the region has one |
 
-The averages are never shown as a store's price. They answer a different question, "is this a good price?", and that works in any town, even if you are the only one there using the app.
+The averages are never shown as a store's price. They answer a different question, "is this a good price?", or "what does a cart like this usually cost?", and that works in any town, even if you are the only one there using the app.
 
 ### Why not the stores' own websites or apps?
 
@@ -46,7 +54,7 @@ There is no server behind this site and no database to pay for. Shared prices ar
 
 - A note holds the store's OpenStreetMap id, the item's id or barcode, the size, the price and the day. It has no free text, so there is nothing rude to show and nothing to moderate.
 - Every store and day gets its own throwaway key, so nobody can string one person's shopping trips together. The relays can see your internet address, as any website can.
-- A note is ignored unless its signature is right, its store really is in that place, its price is possible, and it shows a bit of computing work, which makes flooding expensive.
+- A note is ignored unless its signature is right, its store really is in that place, its price is possible, and it shows a bit of computing work, which slows down flooding.
 - Notes ask to be deleted after 180 days. Removing a shared price asks the relays to drop it at once.
 
 None of that stops a determined person from posting wrong prices. The rules above are there so that one wrong price does little harm. If the relays are gone one day, everything else keeps working, and the list of relays is one line in [`src/lib/relays.ts`](src/lib/relays.ts).

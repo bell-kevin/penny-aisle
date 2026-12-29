@@ -38,7 +38,7 @@ export interface Comparison {
   unknown: Line[];
   /** The store that really is the cheapest. Null whenever that can't be told. */
   winner: StoreCart | null;
-  /** What the winner saves against the dearest store with every price. */
+  /** What the winner saves against the most expensive store with every price. */
   saves: number;
   /** Shopping at two stores, when that beats one. */
   split: Split | null;

@@ -15,7 +15,7 @@ import type { Price } from './prices.ts';
 export const KIND = 34872;
 export const KEEP_DAYS = 180;
 /** Work each note has to show (NIP-13): a moment for one phone, a cost for a flood. */
-export const WORK_BITS = 16;
+export const WORK_BITS = 14;
 
 export interface Note {
   id: string;
@@ -30,7 +30,8 @@ export interface Note {
 const STORE_ID = /^[nwr]\d{1,14}$/;
 const BARCODE = /^\d{8,14}$/;
 
-const hashOf = (n: Omit<Note, 'id' | 'sig'>) => sha256(utf8ToBytes(JSON.stringify([0, n.pubkey, n.created_at, n.kind, n.tags, n.content])));
+const textOf = (n: Omit<Note, 'id' | 'sig'>) => JSON.stringify([0, n.pubkey, n.created_at, n.kind, n.tags, n.content]);
+const hashOf = (n: Omit<Note, 'id' | 'sig'>) => sha256(utf8ToBytes(textOf(n)));
 
 export function zeroBits(hash: Uint8Array): number {
   let bits = 0;
@@ -70,10 +71,13 @@ export async function writeNote(p: Price, at: Point, key: string, seconds = Math
     ['g', geohash(at)],
     ['expiration', String(seconds + KEEP_DAYS * 86400)],
   ];
+  // Only the count changes from try to try, so everything before it is hashed once.
+  const attempt = (n: string) => ({ ...base, tags: [...tags, ['nonce', n, String(bits)]] });
+  const [before, after] = textOf(attempt('#')).split('#');
+  const start = sha256.create().update(utf8ToBytes(before));
   for (let n = 0; ; n++) {
-    const note = { ...base, tags: [...tags, ['nonce', String(n), String(bits)]] };
-    if (zeroBits(hashOf(note)) >= bits) return sign(note, key);
-    if (n % 2000 === 1999) await new Promise((r) => setTimeout(r));
+    if (zeroBits(start.clone().update(utf8ToBytes(n + after)).digest()) >= bits) return sign(attempt(String(n)), key);
+    if (n % 4000 === 3999) await new Promise((r) => setTimeout(r));
   }
 }
 

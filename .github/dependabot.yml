@@ -1,11 +1,25 @@
-# Keeps the npm packages and the GitHub Actions used by the workflows up to date.
+# Keeps the npm packages and the GitHub Actions used by the workflows up to
+# date: one pull request a week for each. Security fixes come at once.
 version: 2
 updates:
   - package-ecosystem: "npm"
     directory: "/"
     schedule:
-      interval: "daily"
+      interval: "weekly"
+    groups:
+      npm:
+        patterns: ["*"]
+    ignore:
+      # Follows the Node.js version that the workflows use.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+      # typescript-eslint has to support a new version first.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
-      interval: "daily"
+      interval: "weekly"
+    groups:
+      actions:
+        patterns: ["*"]
