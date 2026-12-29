@@ -118,6 +118,12 @@ export function AddPage({ area, params, toast }: { area: Area; params: URLSearch
     toast(left ? `Saved here. ${left === 1 ? "One price isn't" : `${left} prices aren't`} shared yet; that is tried again next time.` : `Saved and shared ${sent === 1 ? '1 price' : `${sent} prices`}`);
   }
 
+  if (!store && area.state === 'loading')
+    return (
+      <main>
+        <p className="hint">Finding the stores near you...</p>
+      </main>
+    );
   if (!store)
     return (
       <main>
