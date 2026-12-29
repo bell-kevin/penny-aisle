@@ -1,0 +1,97 @@
+# Penny Aisle
+
+Use it here: <https://bell-kevin.github.io/penny-aisle/>
+
+Which store near you is cheapest, for one grocery item or your whole cart? Think of the signs outside gas stations, but for eggs, milk and everything else on your list.
+
+It runs in the browser on any phone, tablet or computer. There's nothing to install, no account, no ads and no tracking, and it's free and open source.
+
+## How to use it
+
+1. **Set your ZIP code.** The app lists the grocery stores near you.
+2. **Look up an item.** Each store's price looks like the tag on its shelf, with the unit price on the left. The yellow one is the cheapest.
+3. **Fill a cart.** Start from a ready-made one, such as Taco night, or build your own. The app adds up the whole cart at every store, and says when two stops beat one.
+4. **Add prices.** Pick your store once, then type `eggs 2.97`, `milk 3.49` and so on, the way a receipt reads. Or scan a barcode. You see right away whether a price is any good.
+
+You can keep several carts, and send one to somebody as a link.
+
+## Where the prices come from
+
+Every price is one that somebody saw in a store. Nothing is made up, and nothing is copied from store websites. Each tag says who saw it and when.
+
+| Source | What it is | How well it covers the US |
+| --- | --- | --- |
+| You | Prices you add. They stay on your phone unless you share them. | Your own stores, from the first day |
+| Shoppers | Prices other people using Penny Aisle chose to share | Starts at zero and grows with use |
+| [Open Prices](https://prices.openfoodfacts.org) | Open Food Facts' public price database, downloaded daily | About 52,000 prices in December 2026, but 86% of them are in California and most towns have none |
+| [Average prices](https://www.bls.gov/cpi/factsheets/average-prices.htm) | Official monthly averages from the US Bureau of Labor Statistics | 33 of the 112 everyday items, by region where the region has one |
+
+The averages are never shown as a store's price. They answer a different question, "is this a good price?", and that works in any town, even if you are the only one there using the app.
+
+### Why not the stores' own websites or apps?
+
+Their terms don't allow it. Kroger, for one, has a free interface for developers, but its terms (read in December 2026) don't allow keeping the prices or showing them publicly.
+
+## What counts as cheapest
+
+- One item is compared by unit price, so a gallon and a half gallon compare fairly.
+- A cart is compared by what you'd pay for at least the amount you want. If a store only has half gallons, a gallon costs two of them.
+- **A cart with gaps never wins.** A store can only be the cheapest when it has a current price for everything in the cart that any store here has a price for, and at least one other store does too. Gaps are filled with a guess, and the total then says "about": an older price from that store, the middle price of the stores nearby, or the official average, in that order.
+- Prices count as current for 90 days. After that they are only a guess, and after a year they are gone. Sale prices last 14 days.
+- A price far below normal that only one stranger reported is shown, but can't be the cheapest until a second shopper reports it.
+
+## How prices are shared
+
+There is no server behind this site and no database to pay for. Shared prices are small signed notes on public [Nostr](https://nostr.com) relays, which take notes from anyone for free. Every phone reads them from several relays and checks each one itself.
+
+- A note holds the store's OpenStreetMap id, the item's id or barcode, the size, the price and the day. It has no free text, so there is nothing rude to show and nothing to moderate.
+- Every store and day gets its own throwaway key, so nobody can string one person's shopping trips together. The relays can see your internet address, as any website can.
+- A note is ignored unless its signature is right, its store really is in that place, its price is possible, and it shows a bit of computing work, which makes flooding expensive.
+- Notes ask to be deleted after 180 days. Removing a shared price asks the relays to drop it at once.
+
+None of that stops a determined person from posting wrong prices. The rules above are there so that one wrong price does little harm. If the relays are gone one day, everything else keeps working, and the list of relays is one line in [`src/lib/relays.ts`](src/lib/relays.ts).
+
+## Privacy and offline
+
+Your carts, prices and ZIP code are saved in your browser and never leave it, except the prices you choose to share. The store list is part of the site, so nobody else learns where you are. Scanning an unknown barcode asks Open Food Facts what it is; the camera picture stays on the phone.
+
+After the first visit the app opens without a signal, with the prices it last saw. Clearing the browser's data for the site clears your prices too, so there's a backup file under "How prices get here".
+
+## Running it yourself
+
+You need Node.js 22.18 or newer.
+
+```bash
+npm ci          # install exactly what package-lock.json lists
+npm test        # run the tests
+
+# The data: stores and averages from the "data" branch, prices from Open Prices
+git fetch origin data && git worktree add data origin/data
+node scripts/build-data.ts
+
+npm run dev     # start a local server with live reload
+npm run build   # type check, then build the site into dist/
+```
+
+Every push to `main` runs the tests and the build, then publishes the site to GitHub Pages. It is also published once a day, with the newest prices. Twice a month another job refreshes the store list and the averages.
+
+### How the code is laid out
+
+- `src/engine`: the rules, with no browser code. `cart.ts` compares carts, `prices.ts` decides what counts as current, `catalog.ts` lists the everyday items, `match.ts` recognizes barcoded products, `units.ts` reads sizes, and `post.ts` writes and checks shared prices.
+- `src/lib`: what's saved on the phone, the data for your area, the relays, the scanner.
+- `src/components`: one file per screen.
+- `scripts`: builds the data files.
+- `src/sw.js`: the offline copy. The build fills in its file list.
+- `tests`: run with Node's built-in test runner.
+
+Built with React, TypeScript and Vite.
+
+## Contributing
+
+Bug reports and pull requests are welcome, and so are prices: share them in the app, or add them to [Open Prices](https://prices.openfoodfacts.org), which this site reads every day. Please run `npm run lint`, `npm test` and `npm run build` before you open a pull request. Prices from store websites, apps or flyers can't be accepted.
+
+## License
+
+Penny Aisle is free software: you can redistribute it and change it under the terms of the [GNU Affero General Public License](LICENSE), version 3 or, if you prefer, any later version. It comes with no warranty. If you run a changed version as a website, the license asks you to offer its source code to the people who use it.
+
+The data has its own terms. Store locations are © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), and prices are from [Open Prices](https://prices.openfoodfacts.org) by Open Food Facts. Both are under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/), and so are the data files this site builds from them and the prices shared in the app. The averages and the ZIP code locations are US government data in the public domain. The food pictures are [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) by Microsoft (MIT license), and the typeface is [Archivo](https://github.com/Omnibus-Type/Archivo) (SIL Open Font License).

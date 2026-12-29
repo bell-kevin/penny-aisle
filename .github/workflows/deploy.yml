@@ -1,0 +1,66 @@
+# Publishes the site to GitHub Pages: after every push to main, and once a day
+# so that the prices stay fresh. Nothing here needs a password or a paid plan.
+#
+# One-time setup in the repository: Settings -> Pages -> Build and deployment ->
+# Source: "GitHub Actions".
+#
+# The store list and the official averages change slowly, so they wait on the
+# "data" branch (see data.yml). Open Prices is downloaded fresh each time.
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '23 9 * * *'
+  # Lets you publish again from the Actions tab without a push.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Never publish two builds at once, but let a queued run finish rather than
+# cancelling it: the last push to main should be what ends up live.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          ref: data
+          path: data
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      # A build that fails the tests should not reach the live site.
+      - run: npm test
+      # If a source is down, this stops here and yesterday's site stays up.
+      - run: node scripts/build-data.ts
+      - run: npm run build
+
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

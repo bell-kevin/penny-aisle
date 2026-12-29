@@ -1,0 +1,16 @@
+{
+  "name": "Penny Aisle",
+  "short_name": "Penny Aisle",
+  "description": "Find the cheapest store for one grocery item or a whole cart.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#edf1ee",
+  "theme_color": "#edf1ee",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

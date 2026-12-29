@@ -1,0 +1,70 @@
+# Refreshes what changes slowly and keeps it on the "data" branch: the store
+# list from OpenStreetMap and the official averages from the Bureau of Labor
+# Statistics, twice a month. The daily publish picks them up. The branch holds
+# one commit that is replaced each time, so the repository doesn't grow.
+#
+# It also keeps the daily publish alive: GitHub pauses scheduled jobs in a
+# repository that has seen no commit for 60 days, so after 30 quiet days this
+# saves the date to a small file on main.
+name: Refresh stores and averages
+
+on:
+  schedule:
+    - cron: '41 7 3,18 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: data
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          ref: data
+          path: data
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      # Either one failing leaves its old file in place and shows up as a failed run.
+      - id: averages
+        run: node scripts/update-averages.ts
+        continue-on-error: true
+      - id: stores
+        run: node scripts/update-stores.ts
+        continue-on-error: true
+
+      - name: Save
+        working-directory: data
+        run: |
+          date -u +%F > checked.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -q --orphan fresh
+          git add stores.json averages.json checked.txt README.md
+          git commit -qm "Stores and averages, $(cat checked.txt)"
+          git push -q --force origin fresh:data
+
+      - name: Show a sign of life after 30 quiet days
+        run: |
+          quiet=$(( ( $(date +%s) - $(git log -1 --format=%ct) ) / 86400 ))
+          if [ "$quiet" -ge 30 ]; then
+            date -u +%F > .github/last-quiet-month.txt
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add .github/last-quiet-month.txt
+            git commit -qm "Keep the daily publish running"
+            git push -q origin HEAD:main
+          fi
+
+      - if: steps.averages.outcome == 'failure' || steps.stores.outcome == 'failure'
+        run: exit 1
