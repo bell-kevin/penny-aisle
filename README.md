@@ -16,7 +16,7 @@ Real prices around Mountain View, California, in December 2026. Most towns start
 
 ## How to use it
 
-1. **Set your ZIP code.** The app lists the grocery stores near you.
+1. **Say where you are.** Tap "Use my location", or type a ZIP code. The app lists the grocery stores near you.
 2. **Look up an item.** Each store's price looks like the tag on its shelf, with the unit price on the left. The yellow one is the cheapest.
 3. **Fill a cart.** Start from a ready-made one, such as Taco night, or build your own. The app adds up the whole cart at every store, and says when two stops beat one.
 4. **Add prices.** Pick your store once, then type `eggs 2.97`, `milk 3.49` and so on, the way a receipt reads. Or scan a barcode. You see right away whether a price is any good.
@@ -61,7 +61,7 @@ None of that stops a determined person from posting wrong prices. The rules abov
 
 ## Privacy and offline
 
-Your carts, prices and ZIP code are saved in your browser and never leave it, except the prices you choose to share. The store list is part of the site, so nobody else learns where you are. Scanning an unknown barcode asks Open Food Facts what it is; the camera picture stays on the phone.
+Your carts, prices and place are saved in your browser and never leave it, except the prices you choose to share. The browser asks for your location only when you tap the button, and the app rounds it to about half a mile. Once you've allowed it, the app looks again when you come back, so the stores are the ones around you. The store list is part of the site, and shared prices are asked for by the area, more than 50 miles across, so nobody gets your exact spot. Scanning an unknown barcode asks Open Food Facts what it is; the camera picture stays on the phone.
 
 After the first visit the app opens without a signal, with the prices it last saw. Clearing the browser's data for the site clears your prices too, so there's a backup file under "How prices get here".
 

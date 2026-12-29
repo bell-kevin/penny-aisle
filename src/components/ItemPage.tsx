@@ -65,7 +65,7 @@ export function ItemPage({ id, area }: { id: string; area: Area }) {
       )}
       {!current.length && (
         <div className="empty">
-          <p>{s.place ? 'No store near you has a current price for this yet.' : 'Set your ZIP code to see prices near you.'}</p>
+          <p>{s.place ? 'No store near you has a current price for this yet.' : 'Set your location to see prices near you.'}</p>
         </div>
       )}
 

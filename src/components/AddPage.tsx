@@ -122,7 +122,7 @@ export function AddPage({ area, params, toast }: { area: Area; params: URLSearch
       <main>
         <section className="hello">
           <h1>Where are you shopping?</h1>
-          <p>Set a ZIP code to pick your store from the list.</p>
+          <p>Then pick your store from a list.</p>
           <PlaceForm />
           <button type="button" className="link" onClick={() => setPicking(true)}>
             Or type the store's name

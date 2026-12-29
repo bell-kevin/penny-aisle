@@ -140,7 +140,7 @@ function Result({ result, area, lines }: { result: Comparison; area: Area; lines
     });
     return (
       <section className="empty">
-        <p>{area.state === 'none' ? 'Set your ZIP code, then add a price or two to compare stores.' : 'No store near you has a price for these yet. Add what you paid last time and the comparing starts.'}</p>
+        <p>{area.state === 'none' ? 'Set your location, then add a price or two to compare stores.' : 'No store near you has a price for these yet. Add what you paid last time and the comparing starts.'}</p>
         <a className="button" href="#add?cart=1">
           <Glyph name="tag" /> Add prices
         </a>

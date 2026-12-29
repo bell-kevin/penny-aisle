@@ -490,10 +490,19 @@ nav.chips {
   display: grid;
   gap: 0.35rem;
 }
+.place__here {
+  min-height: 3.6rem;
+  font-size: 1.2rem;
+}
+.place .hint {
+  font-size: 1rem;
+  text-align: center;
+}
 .place__zip {
   display: flex;
   flex-wrap: wrap;
   gap: 0.6rem;
+  margin-top: 0.5rem;
 }
 .place__zip .field {
   flex: 1 1 9rem;

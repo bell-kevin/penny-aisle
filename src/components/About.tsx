@@ -56,7 +56,7 @@ export function About({ area, toast }: { area: Area; toast: (t: string) => void 
       <p>A store can only be the cheapest for a cart when it has a current price for everything in it. Otherwise the gaps are filled with guesses and the total says "about". Prices count as current for 90 days, and sales for 14.</p>
 
       <h2>Your privacy</h2>
-      <p>There is no account and no tracking. Your carts, your prices and your ZIP code stay in this browser.</p>
+      <p>There is no account and no tracking. Your carts, your prices and your location or ZIP code stay in this browser, and a location is rounded to about half a mile. To find prices that shoppers near you shared, the app asks public servers for a whole area, more than 50 miles across.</p>
       <p>When you share a price, the store, item, price and day go to public servers (Nostr relays). Those servers can see your internet address, as any website can. Every store and day gets its own throwaway signature, so your trips can't be linked. If you scan a barcode that isn't known here, its number is looked up at Open Food Facts.</p>
 
       <h2>Keep a copy</h2>

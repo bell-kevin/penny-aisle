@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
+import { locate } from '../lib/place.ts';
 import { change, saved, useSaved } from '../lib/saved.ts';
 import type { Area } from '../lib/area.ts';
 import { Glyph, Sheet, storeLine } from './bits.tsx';
@@ -12,15 +13,19 @@ async function findZip(zip: string): Promise<{ lat: number; lon: number } | null
   return hit ? { lat: hit[0], lon: hit[1] } : null;
 }
 
-/** ZIP code or location. Either way the place stays in this browser. */
+/** The phone's location, or a ZIP code. Either way the place stays in this browser. */
 export function PlaceForm({ onDone }: { onDone?: () => void }) {
   const [zip, setZip] = useState('');
   const [busy, setBusy] = useState(false);
+  const [finding, setFinding] = useState(false);
   const [problem, setProblem] = useState('');
+  // A ZIP code typed while the browser is still asking about the location wins.
+  const typed = useRef(false);
 
   async function go(e: FormEvent) {
     e.preventDefault();
     if (!/^\d{5}$/.test(zip)) return setProblem('A ZIP code has five digits.');
+    typed.current = true;
     setBusy(true);
     try {
       const at = await findZip(zip);
@@ -35,58 +40,50 @@ export function PlaceForm({ onDone }: { onDone?: () => void }) {
     setBusy(false);
   }
 
-  function locate() {
-    if (!navigator.geolocation) return setProblem("This browser can't share a location. Type a ZIP code instead.");
-    setBusy(true);
+  async function find() {
+    typed.current = false;
+    setFinding(true);
     setProblem('');
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) => {
-        // About half a mile is close enough to sort stores by, so that is all that is kept.
-        const round = (n: number) => Math.round(n * 100) / 100;
-        change(() => ({ place: { name: 'Near you', lat: round(coords.latitude), lon: round(coords.longitude) } }));
-        setBusy(false);
-        onDone?.();
-      },
-      () => {
-        setBusy(false);
-        setProblem('Your location is switched off for this site. Type a ZIP code instead.');
-      },
-      { timeout: 10000, maximumAge: 600000 },
-    );
+    const wrong = await locate(() => !typed.current);
+    setFinding(false);
+    if (typed.current) return;
+    if (wrong) setProblem(wrong);
+    else onDone?.();
   }
 
   return (
     <form className="place" onSubmit={go} noValidate>
+      <button type="button" className="button place__here" onClick={() => void find()} disabled={finding}>
+        <Glyph name="pin" />
+        {finding ? 'Finding you...' : 'Use my location'}
+      </button>
+      <p className="hint">Your exact location stays on this device.</p>
+      {problem && (
+        <p id="place-problem" className="problem" role="alert">
+          {problem}
+        </p>
+      )}
       <div className="place__zip">
         <label className="field">
-          <Glyph name="pin" />
           <span className="quiet-text">ZIP code</span>
           <input
             inputMode="numeric"
             autoComplete="postal-code"
             maxLength={5}
-            placeholder="ZIP code"
+            placeholder="Or your ZIP code"
             value={zip}
-            aria-invalid={!!problem}
-            aria-describedby={problem ? 'zip-problem' : undefined}
+            aria-invalid={!!problem && zip !== ''}
+            aria-describedby={problem ? 'place-problem' : undefined}
             onChange={(e) => {
               setZip(e.target.value.replace(/\D/g, ''));
               setProblem('');
             }}
           />
         </label>
-        <button className="button" disabled={busy}>
+        <button className="button button--quiet" disabled={busy}>
           Show stores
         </button>
       </div>
-      {problem && (
-        <p id="zip-problem" className="problem" role="alert">
-          {problem}
-        </p>
-      )}
-      <button type="button" className="link" onClick={locate} disabled={busy}>
-        Use my location
-      </button>
     </form>
   );
 }

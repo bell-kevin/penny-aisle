@@ -7,6 +7,7 @@ import { Home } from './components/Home.tsx';
 import { ItemPage } from './components/ItemPage.tsx';
 import { PlaceSheet } from './components/PlaceForm.tsx';
 import { useArea } from './lib/area.ts';
+import { refreshPlace } from './lib/place.ts';
 import { activeCart, addCart, canSave, cartFromText, useSaved } from './lib/saved.ts';
 import { shareWaiting } from './lib/share.ts';
 
@@ -60,6 +61,16 @@ export function App() {
     return () => window.removeEventListener('hashchange', go);
   }, [toast]);
 
+  // Somebody who allowed their location once gets the stores around them each time they come back.
+  useEffect(() => {
+    const look = () => {
+      if (document.visibilityState === 'visible') void refreshPlace();
+    };
+    look();
+    document.addEventListener('visibilitychange', look);
+    return () => document.removeEventListener('visibilitychange', look);
+  }, []);
+
   // Prices that couldn't be shared last time get another try once the store list is here.
   const { state, store } = area;
   const retried = useRef(false);
@@ -100,7 +111,7 @@ export function App() {
         )}
         <button type="button" className="where" onClick={() => setPlace(true)}>
           <Glyph name="pin" />
-          {s.place ? s.place.name : 'Set ZIP code'}
+          {s.place ? s.place.name : 'Location'}
         </button>
       </header>
       {!canSave() && <p className="notice notice--top">This browser isn't keeping anything, so your prices will be gone when you close it. A normal window, not a private one, fixes that.</p>}
