@@ -6,7 +6,7 @@ import type { Dim } from './units.ts';
  */
 export type Region = 'Northeast' | 'Midwest' | 'South' | 'West' | 'US';
 
-/** id, name, latitude, longitude, street, city, ZIP */
+/** id, name, latitude, longitude, street (or the corner, for a store without an address), city, ZIP */
 export type StoreRow = [id: string, name: string, lat: number, lon: number, street: string, city: string, zip: string];
 /** label, barcode, everyday item ('' if none), amount, kind of measure */
 export type GoodRow = [label: string, upc: string, item: string, amount: number, dim: Dim];

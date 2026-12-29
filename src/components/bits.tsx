@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import type { Offer } from '../engine/cart.ts';
 import { ageText } from '../engine/prices.ts';
 import type { Price } from '../engine/prices.ts';
+import { streetOnly } from '../engine/street.ts';
 import { PER, money, packText, unitMoney } from '../engine/units.ts';
 import type { ItemInfo, Store } from '../lib/area.ts';
 
@@ -58,7 +59,7 @@ export const far = (s: Store | undefined) => (s?.far == null ? '' : s.far < 0.1 
 
 /** Two stores of one chain need telling apart; the street does that. */
 export function storeLine(s: Store | undefined): string {
-  return [far(s), s?.street.replace(/^\d+\s+/, '') || s?.city].filter(Boolean).join(', ');
+  return [far(s), (s && streetOnly(s.street)) || s?.city].filter(Boolean).join(', ');
 }
 
 export function perText(p: Price, info: ItemInfo): { rate: string; unit: string } {

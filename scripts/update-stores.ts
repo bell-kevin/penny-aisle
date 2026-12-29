@@ -7,9 +7,9 @@
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { askOverpass, wait } from './overpass.ts';
 
 const OUT = process.argv[2] ?? 'data';
-const SERVERS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
 const STATES =
   'AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY'.split(' ');
 
@@ -35,37 +35,8 @@ area["ISO3166-2"="US-${state}"][admin_level=4]->.a;
 );
 out center tags;`;
 
-const AGENT = { 'User-Agent': 'penny-aisle/1.0' };
-const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
-/** The main server says when it has room for this address again. Half a minute if it doesn't. */
-async function room(): Promise<number> {
-  try {
-    const text = await (await fetch(SERVERS[0].replace('interpreter', 'status'), { headers: AGENT, signal: AbortSignal.timeout(20000) })).text();
-    if (/slots? available now/i.test(text)) return 1;
-    const waits = [...text.matchAll(/in (-?\d+) seconds/g)].map((m) => Number(m[1]));
-    return waits.length ? Math.max(1, Math.min(...waits)) : 30;
-  } catch {
-    return 30;
-  }
-}
-
 async function ask(state: string): Promise<Element[]> {
-  for (let attempt = 0; attempt < 5; attempt++) {
-    const url = SERVERS[attempt === 3 ? 1 : 0];
-    try {
-      const res = await fetch(url, { method: 'POST', body: new URLSearchParams({ data: query(state) }), headers: AGENT, signal: AbortSignal.timeout(180000) });
-      if (res.ok) {
-        const body = (await res.json()) as { elements: Element[]; remark?: string };
-        if (!body.remark && body.elements.length) return body.elements;
-        console.log(state, 'answered without stores', body.remark ?? '');
-      } else console.log(state, 'answered', res.status);
-    } catch (e) {
-      console.log(state, String(e));
-    }
-    await wait(1000 * Math.min(120, (await room()) + 3 + 5 * attempt));
-  }
-  throw new Error(`No answer for ${state}`);
+  return askOverpass<Element>(state, query(state), (list) => list.length > 0);
 }
 
 const CLOSED = /closed|vacant|former/i;

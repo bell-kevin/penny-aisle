@@ -1,6 +1,7 @@
 /**
  * Builds the site's data files in public/data/ from:
  *   data/stores.json     the store list (scripts/update-stores.ts)
+ *   data/corners.json    where the ones without an address are (scripts/update-corners.ts)
  *   data/averages.json   official averages (scripts/update-averages.ts)
  *   Open Prices          today's download of all prices (Open Food Facts)
  *   Census gazetteer     the middle of each ZIP code
@@ -19,6 +20,7 @@ import { STAPLE, STAPLES } from '../src/engine/catalog.ts';
 import { tileName } from '../src/engine/geo.ts';
 import { matchStaple, productSize, toDim } from '../src/engine/match.ts';
 import type { Product } from '../src/engine/match.ts';
+import { tidyStreet } from '../src/engine/street.ts';
 import { MAX_DAYS, dayOf, impossible, median, today } from '../src/engine/prices.ts';
 
 const DATA = process.argv[2] ?? 'data';
@@ -110,6 +112,7 @@ function label(p: OpenProduct, printed: string | null): string {
 }
 
 const stores = JSON.parse(readFileSync(join(DATA, 'stores.json'), 'utf8')) as SourceStore[];
+const corners: Record<string, string> = existsSync(join(DATA, 'corners.json')) ? JSON.parse(readFileSync(join(DATA, 'corners.json'), 'utf8')) : {};
 const averages = JSON.parse(readFileSync(join(DATA, 'averages.json'), 'utf8')) as Record<string, Record<string, [number, number, string]>>;
 
 console.log('Downloading Open Prices');
@@ -123,14 +126,17 @@ const tileAt = (lat: number, lon: number) => {
   if (!t) tiles.set(name, (t = { region: 'US', stores: [], goods: [], prices: [], votes: {}, index: new Map(), goodsAt: new Map() }));
   return t;
 };
+/** The map calls these food shops too. */
+const NO_GROCERIES = /^(petco|gnc|general nutrition center|95 nutrition)\b/i;
+
 function addStore([id, name, lat, lon, street, city, zip, state]: SourceStore) {
   const t = tileAt(lat, lon);
   if (t.index.has(id)) return;
   t.index.set(id, t.stores.length);
-  t.stores.push([id, name, lat, lon, street, city, zip]);
+  t.stores.push([id, name, lat, lon, tidyStreet(street) || (corners[id] ?? ''), city, zip]);
   t.votes[state] = (t.votes[state] ?? 0) + 1;
 }
-stores.forEach(addStore);
+stores.filter((s) => !NO_GROCERIES.test(s[1])).forEach(addStore);
 
 const places = new Map<number, SourceStore>();
 for (const l of rows<OpenLocation>(placeGz)) {
@@ -138,7 +144,7 @@ for (const l of rows<OpenLocation>(placeGz)) {
   const parts = (l.osm_display_name ?? '').split(', ');
   const state = STATE_NAMES[parts.findLast((p) => STATE_NAMES[p]) ?? ''] ?? '';
   const name = l.osm_name || l.osm_brand;
-  if (!name || !state) continue;
+  if (!name || !state || NO_GROCERIES.test(name)) continue;
   const round = (n: number | string) => Math.round(Number(n) * 1e4) / 1e4;
   places.set(l.id, [`${l.osm_type[0].toLowerCase()}${l.osm_id}`, name, round(l.osm_lat), round(l.osm_lon), '', l.osm_address_city ?? '', (l.osm_address_postcode ?? '').slice(0, 5), state]);
 }
@@ -241,6 +247,8 @@ mkdirSync(join(OUT, 'zip'), { recursive: true });
 const size: [string, number][] = [];
 for (const [name, t] of tiles) {
   const state = Object.entries(t.votes).sort((a, b) => b[1] - a[1])[0]?.[0] ?? '';
+  // One price that points at nothing would keep a whole region from loading. Better no update than that.
+  if (t.prices.some(([store, good]) => !t.stores[store] || !t.goods[good])) throw new Error(`${name} has a price without its store`);
   // Everyday items first: a phone needs those at once, single products only when searched for.
   const body: AreaFile = { region: regionOf(state), stores: t.stores, goods: t.goods, prices: t.prices };
   const text = JSON.stringify(body);

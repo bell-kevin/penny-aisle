@@ -1,7 +1,8 @@
-# Refreshes what changes slowly and keeps it on the "data" branch: the store
-# list from OpenStreetMap and the official averages from the Bureau of Labor
-# Statistics, twice a month. The daily publish picks them up. The branch holds
-# one commit that is replaced each time, so the repository doesn't grow.
+# Refreshes what changes slowly and keeps it on the "data" branch, twice a
+# month: the store list from OpenStreetMap, the corner that a store without an
+# address is on, and the official averages from the Bureau of Labor Statistics.
+# The daily publish picks them up. The branch holds one commit that is replaced
+# each time, so the repository doesn't grow.
 #
 # It also keeps the daily publish alive: GitHub pauses scheduled jobs in a
 # repository that has seen no commit for 60 days, so after 30 quiet days this
@@ -42,6 +43,9 @@ jobs:
       - id: stores
         run: node scripts/update-stores.ts
         continue-on-error: true
+      - id: corners
+        run: node scripts/update-corners.ts
+        continue-on-error: true
 
       - name: Save
         working-directory: data
@@ -50,7 +54,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -q --orphan fresh
-          git add stores.json averages.json checked.txt README.md
+          git add stores.json corners.json averages.json checked.txt README.md
           git commit -qm "Stores and averages, $(cat checked.txt)"
           git push -q --force origin fresh:data
 
@@ -66,5 +70,5 @@ jobs:
             git push -q origin HEAD:main
           fi
 
-      - if: steps.averages.outcome == 'failure' || steps.stores.outcome == 'failure'
+      - if: steps.averages.outcome == 'failure' || steps.stores.outcome == 'failure' || steps.corners.outcome == 'failure'
         run: exit 1

@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { isFor } from '../engine/cart.ts';
 import { canShare } from '../engine/post.ts';
 import { isCurrent } from '../engine/prices.ts';
+import { streetWords } from '../engine/street.ts';
 import { PER, money, readSize, sizeText, unitMoney } from '../engine/units.ts';
 import type { Dim } from '../engine/units.ts';
 import type { Area, ItemInfo, Store } from '../lib/area.ts';
@@ -308,9 +309,9 @@ function StoreSheet({ area, onClose, onPick }: { area: Area; onClose: () => void
   const s = useSaved();
   const [query, setQuery] = useState('');
   const used = new Set(s.mine.map((p) => p.store));
-  const q = query.trim().toLowerCase();
+  const q = streetWords(query.trim());
   const list = likely(area.stores)
-    .filter((x) => !q || `${x.name} ${x.street} ${x.city}`.toLowerCase().includes(q))
+    .filter((x) => !q || streetWords(`${x.name} ${x.street} ${x.city}`).includes(q))
     .sort((a, b) => Number(used.has(b.id)) - Number(used.has(a.id)))
     .slice(0, 30);
   const pick = (x: Store | string) => {

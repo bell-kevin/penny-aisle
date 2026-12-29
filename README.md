@@ -16,7 +16,7 @@ Real prices around Mountain View, California, in December 2026. Most towns start
 
 ## How to use it
 
-1. **Say where you are.** Tap "Use my location", or type a ZIP code. The app lists the grocery stores near you.
+1. **Say where you are.** Tap "Use my location", or type a ZIP code. The app lists the grocery stores near you, with the street, or the nearest corner if the map has no address.
 2. **Look up an item.** Each store's price looks like the tag on its shelf, with the unit price on the left. The yellow one is the cheapest.
 3. **Fill a cart.** Start from a ready-made one, such as Taco night, or build your own. The app adds up the whole cart at every store, and says when two stops beat one.
 4. **Add prices.** Pick your store once, then type `eggs 2.97`, `milk 3.49` and so on, the way a receipt reads. Or scan a barcode. You see right away whether a price is any good.
@@ -85,7 +85,7 @@ Every push to `main` runs the tests and the build, then publishes the site to Gi
 
 ### How the code is laid out
 
-- `src/engine`: the rules, with no browser code. `cart.ts` compares carts, `prices.ts` decides what counts as current, `catalog.ts` lists the everyday items, `match.ts` recognizes barcoded products, `units.ts` reads sizes, and `post.ts` writes and checks shared prices.
+- `src/engine`: the rules, with no browser code. `cart.ts` compares carts, `street.ts` names streets and corners, `prices.ts` decides what counts as current, `catalog.ts` lists the everyday items, `match.ts` recognizes barcoded products, `units.ts` reads sizes, and `post.ts` writes and checks shared prices.
 - `src/lib`: what's saved on the phone, the data for your area, the relays, the scanner.
 - `src/components`: one file per screen.
 - `scripts`: builds the data files.
