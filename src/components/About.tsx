@@ -1,14 +1,16 @@
 import { useRef } from 'react';
+import { AD_STATES } from '../engine/adverts.ts';
 import type { Area } from '../lib/area.ts';
 import { useFacts } from '../lib/area.ts';
 import { change, restore, saved, useSaved } from '../lib/saved.ts';
-import { monthText } from './ItemPage.tsx';
+import { adPlace, monthText } from './ItemPage.tsx';
 
 export function About({ area, toast }: { area: Area; toast: (t: string) => void }) {
   const facts = useFacts();
   const s = useSaved();
   const file = useRef<HTMLInputElement>(null);
   const month = Object.values(facts?.averages.US ?? {}).map((x) => x[2]).sort().at(-1);
+  const states = area.adRegion === 'US' ? '' : AD_STATES[area.adRegion];
   const places = Object.keys(facts?.about.openPrices.byState ?? {}).slice(0, 4);
 
   function backUp() {
@@ -49,6 +51,11 @@ export function About({ area, toast }: { area: Area; toast: (t: string) => void 
         </dd>
         <dt>Usual prices</dt>
         <dd>Official averages from the US Bureau of Labor Statistics{month && `, the latest for ${monthText(month)}`}. They show whether a price is any good. They are not a store's price.</dd>
+        <dt>Store ads</dt>
+        <dd>
+          What supermarkets advertise everyday food for, averaged every week by the US Department of Agriculture.
+          {area.adRegion !== 'US' && ` Around you that means ${adPlace(area.adRegion)}${states.length > 2 ? ` (${states.replaceAll(' ', ', ')})` : ''}.`} They show what a good sale looks like. They are not one store's price either.
+        </dd>
       </dl>
 
       <h2>What counts as cheapest</h2>

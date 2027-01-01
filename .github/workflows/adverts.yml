@@ -1,0 +1,51 @@
+# Once a week: what supermarkets advertise everyday items for, averaged by
+# region, from the US Department of Agriculture. New reports come out on
+# Fridays, a few days later around holidays, so this also looks on Saturday and
+# Monday. The result goes to the "data" branch, and the daily publish picks it
+# up from there. The branch holds one commit that is replaced each time.
+name: Refresh store ads
+
+on:
+  schedule:
+    - cron: '17 23 * * 1,5,6'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: data
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          ref: data
+          path: data
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: sudo apt-get update -q && sudo apt-get install -qy --no-install-recommends poppler-utils
+
+      # A report that doesn't load or looks different leaves its old prices in place and shows up as a failed run.
+      - id: adverts
+        run: node scripts/update-adverts.ts
+        continue-on-error: true
+
+      - name: Save
+        working-directory: data
+        run: |
+          git add adverts.json
+          if git diff --cached --quiet; then echo "Nothing new"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -q --orphan fresh
+          git add stores.json corners.json averages.json adverts.json checked.txt README.md
+          git commit -qm "Store ads, $(date -u +%F)"
+          git push -q --force origin fresh:data
+
+      - if: steps.adverts.outcome == 'failure'
+        run: exit 1

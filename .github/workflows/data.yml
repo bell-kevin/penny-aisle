@@ -54,7 +54,8 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -q --orphan fresh
-          git add stores.json corners.json averages.json checked.txt README.md
+          # adverts.json comes from adverts.yml and has to stay.
+          git add stores.json corners.json averages.json adverts.json checked.txt README.md
           git commit -qm "Stores and averages, $(cat checked.txt)"
           git push -q --force origin fresh:data
 

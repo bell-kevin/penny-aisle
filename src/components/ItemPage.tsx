@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import type { AdRegion } from '../engine/adverts.ts';
 import { compareItem } from '../engine/cart.ts';
 import { PER, sizeText, unitMoney } from '../engine/units.ts';
 import type { Area } from '../lib/area.ts';
@@ -9,6 +10,11 @@ import { Food, Glyph, ShelfTag, Stepper } from './bits.tsx';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 export const monthText = (m: string) => `${MONTHS[Number(m.slice(5)) - 1]} ${m.slice(0, 4)}`;
+/** "2027-01-07" as "January 7". */
+const dayText = (d: string) => `${MONTHS[Number(d.slice(5, 7)) - 1]} ${Number(d.slice(8))}`;
+
+/** "the Southwest", "the South Central states", and plain "Alaska". */
+export const adPlace = (r: AdRegion) => (r === 'Alaska' || r === 'Hawaii' ? r : r === 'South Central' ? 'the South Central states' : `the ${r}`);
 
 export function ItemPage({ id, area }: { id: string; area: Area }) {
   const s = useSaved();
@@ -21,7 +27,10 @@ export function ItemPage({ id, area }: { id: string; area: Area }) {
   const current = offers.filter((o) => o.current && !o.off);
   const rest = offers.filter((o) => !o.current || o.off);
   const usual = area.average(id);
+  const advert = area.advert(id);
   const per = PER[info.per];
+  const rate = (cents: number, amount: number) => unitMoney((cents / amount) * per.amount);
+  const each = info.per === 'each' ? 'each' : `per ${per.label}`;
 
   // A scanned barcode nobody has priced here yet: Open Food Facts may know its name.
   useEffect(() => {
@@ -72,9 +81,18 @@ export function ItemPage({ id, area }: { id: string; area: Area }) {
       {usual && (
         <p className="usual">
           <strong>
-            {unitMoney((usual.cents / usual.amount) * per.amount)} {info.per === 'each' ? 'each' : `per ${per.label}`}
+            {rate(usual.cents, usual.amount)} {each}
           </strong>{' '}
           is the usual price {usual.where === 'US' ? 'across the US' : `in the ${usual.where}`}, an official average for {monthText(usual.month)}.
+        </p>
+      )}
+      {advert && (
+        <p className="usual">
+          <strong>
+            {rate(advert.cents, advert.amount)} {each}
+          </strong>{' '}
+          is the average advertised price {advert.where === 'US' ? 'across the US' : `in ${adPlace(advert.where)}`} for the week to {dayText(advert.until)}: {advert.ads.toLocaleString('en-US')} store ads,{' '}
+          {advert.low === advert.high ? 'all at that price' : `from ${rate(advert.low, advert.amount)} to ${rate(advert.high, advert.amount)}`}.
         </p>
       )}
 

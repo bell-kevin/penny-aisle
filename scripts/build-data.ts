@@ -3,6 +3,7 @@
  *   data/stores.json     the store list (scripts/update-stores.ts)
  *   data/corners.json    where the ones without an address are (scripts/update-corners.ts)
  *   data/averages.json   official averages (scripts/update-averages.ts)
+ *   data/adverts.json    the average store ad (scripts/update-adverts.ts)
  *   Open Prices          today's download of all prices (Open Food Facts)
  *   Census gazetteer     the middle of each ZIP code
  *
@@ -14,6 +15,8 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync, inflateRawSync } from 'node:zlib';
+import { adRegionOf } from '../src/engine/adverts.ts';
+import type { Adverts } from '../src/engine/adverts.ts';
 import { regionOf } from '../src/engine/area.ts';
 import type { AreaFile, GoodRow, PriceRow } from '../src/engine/area.ts';
 import { STAPLE, STAPLES } from '../src/engine/catalog.ts';
@@ -114,6 +117,7 @@ function label(p: OpenProduct, printed: string | null): string {
 const stores = JSON.parse(readFileSync(join(DATA, 'stores.json'), 'utf8')) as SourceStore[];
 const corners: Record<string, string> = existsSync(join(DATA, 'corners.json')) ? JSON.parse(readFileSync(join(DATA, 'corners.json'), 'utf8')) : {};
 const averages = JSON.parse(readFileSync(join(DATA, 'averages.json'), 'utf8')) as Record<string, Record<string, [number, number, string]>>;
+const adverts: Adverts = existsSync(join(DATA, 'adverts.json')) ? JSON.parse(readFileSync(join(DATA, 'adverts.json'), 'utf8')) : {};
 
 console.log('Downloading Open Prices');
 const base = 'https://prices.openfoodfacts.org/data/';
@@ -250,7 +254,7 @@ for (const [name, t] of tiles) {
   // One price that points at nothing would keep a whole region from loading. Better no update than that.
   if (t.prices.some(([store, good]) => !t.stores[store] || !t.goods[good])) throw new Error(`${name} has a price without its store`);
   // Everyday items first: a phone needs those at once, single products only when searched for.
-  const body: AreaFile = { region: regionOf(state), stores: t.stores, goods: t.goods, prices: t.prices };
+  const body: AreaFile = { region: regionOf(state), ads: adRegionOf(state), stores: t.stores, goods: t.goods, prices: t.prices };
   const text = JSON.stringify(body);
   size.push([name, text.length]);
   writeFileSync(join(OUT, 'area', `${name}.json`), text);
@@ -285,6 +289,6 @@ const about = {
   openPrices: { inUSA: usa, used, storesWithPrices: withPrices.size, byState: Object.fromEntries(Object.entries(biggest).sort((a, b) => b[1] - a[1])) },
   zips: Object.values(zips).reduce((n, z) => n + Object.keys(z).length, 0),
 };
-writeFileSync(join(OUT, 'facts.json'), JSON.stringify({ about, averages, rough }));
+writeFileSync(join(OUT, 'facts.json'), JSON.stringify({ about, averages, adverts, rough }));
 console.log(JSON.stringify(about, null, 1), '\nleft out as unbelievable:', dropped, '\nbiggest files:', size.sort((a, b) => b[1] - a[1]).slice(0, 6));
 if (stores.length < 20000 || about.zips < 30000 || used < 5000) throw new Error('That is far too little data; not publishing it.');
