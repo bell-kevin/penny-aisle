@@ -1,3 +1,4 @@
+import type { AdRegion } from './adverts.ts';
 import type { Dim } from './units.ts';
 
 /**
@@ -15,6 +16,8 @@ export type PriceRow = [store: number, good: number, cents: number, day: number,
 
 export interface AreaFile {
   region: Region;
+  /** The region of the weekly store ads, which are not the same ones. */
+  ads?: AdRegion;
   stores: StoreRow[];
   goods: GoodRow[];
   prices: PriceRow[];

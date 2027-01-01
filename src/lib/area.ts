@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { AD_DAYS } from '../engine/adverts.ts';
+import type { AdRegion, Adverts } from '../engine/adverts.ts';
 import type { AreaFile, GoodRow, Region, StoreRow } from '../engine/area.ts';
 import type { Normal } from '../engine/cart.ts';
 import { STAPLE } from '../engine/catalog.ts';
 import { geohashesNear, miles, tilesNear } from '../engine/geo.ts';
 import type { Point } from '../engine/geo.ts';
 import { KIND, readNote } from '../engine/post.ts';
-import { CURRENT_DAYS, newest, today } from '../engine/prices.ts';
+import { CURRENT_DAYS, dayOf, newest, today } from '../engine/prices.ts';
 import type { Price } from '../engine/prices.ts';
 import type { Dim } from '../engine/units.ts';
 import { readRelays } from './relays.ts';
@@ -26,6 +28,7 @@ export interface Store {
 interface Facts {
   about: { built: string; stores: number; openPrices: { inUSA: number; used: number; storesWithPrices: number; byState: Record<string, number> } };
   averages: Record<string, Record<string, [cents: number, amount: number, month: string]>>;
+  adverts?: Adverts;
   rough: Record<string, number>;
 }
 
@@ -34,12 +37,13 @@ interface Loaded {
   /** The place, and the attempt, that this is the answer to. */
   key: string;
   region: Region;
+  ads: AdRegion;
   rows: StoreRow[];
   open: Price[];
   goods: Map<string, GoodRow>;
 }
 
-const NOTHING: Loaded = { state: 'none', key: '', region: 'US', rows: [], open: [], goods: new Map() };
+const NOTHING: Loaded = { state: 'none', key: '', region: 'US', ads: 'US', rows: [], open: [], goods: new Map() };
 
 async function json<T>(path: string): Promise<T | null> {
   const res = await fetch(`./data/${path}`);
@@ -72,7 +76,7 @@ export function useFacts(): Facts | null {
 
 async function load(at: Point, key: string): Promise<Loaded> {
   const files = await Promise.all(tilesNear(at, 25).map((t) => json<AreaFile>(`area/${t}.json`)));
-  const out: Loaded = { state: 'ready', key, region: 'US', rows: [], open: [], goods: new Map() };
+  const out: Loaded = { state: 'ready', key, region: 'US', ads: 'US', rows: [], open: [], goods: new Map() };
   let near = Infinity;
   for (const f of files) {
     if (!f) continue;
@@ -81,6 +85,7 @@ async function load(at: Point, key: string): Promise<Loaded> {
       if (d < near) {
         near = d;
         out.region = f.region;
+        out.ads = f.ads ?? 'US';
       }
     }
     out.rows.push(...f.stores);
@@ -120,6 +125,10 @@ export interface Area {
   region: Region;
   /** The official average for an item here: cents for an amount, and the month it is from. */
   average: (item: string) => { cents: number; amount: number; month: string; where: Region } | null;
+  /** What store ads near here ask for an item on average, in cents for an amount, while that is news. */
+  advert: (item: string) => { cents: number; amount: number; low: number; high: number; ads: number; until: string; where: AdRegion } | null;
+  /** The region those ads are from. */
+  adRegion: AdRegion;
   normal: Normal;
   goods: Map<string, GoodRow>;
   /** Everything about an item that is needed to show it. */
@@ -225,6 +234,15 @@ export function useArea(): Area {
       const [cents, amount, month] = f!.averages[w][item];
       return { cents, amount, month, where: w };
     };
+    const advert: Area['advert'] = (item) => {
+      for (const where of [loaded.ads, 'US' as const]) {
+        const ad = f?.adverts?.[where]?.[item];
+        if (!ad || now > dayOf(ad[5]) + AD_DAYS) continue;
+        const [cents, amount, low, high, ads, until] = ad;
+        return { cents, amount, low, high, ads, until, where };
+      }
+      return null;
+    };
     const normal: Normal = (item, check) => {
       const a = average(item);
       return a ? a.cents / a.amount : check ? (f?.rough[item] ?? null) : null;
@@ -237,7 +255,7 @@ export function useArea(): Area {
       const [name, dim, amount, of] = good ? [good[0], good[4], good[3], good[2]] : own ? [own.name, own.dim, own.amount, own.item ?? ''] : [id.replace(/^upc:/, 'Barcode '), 'ct' as Dim, 1, ''];
       return { id, name, icon: STAPLE.get(of)?.icon ?? 'label', dim, per: STAPLE.get(of)?.per ?? (dim === 'wt' ? 'oz' : dim === 'vol' ? 'floz' : 'each'), sizes: [amount], loose: false, staple: false };
     };
-    return { state: !place ? 'none' : loaded.key === key ? loaded.state : 'loading', stores, known: () => [...all.values()].sort((a, b) => (a.far ?? -1) - (b.far ?? -1)), store: (id) => all.get(id), prices, region: loaded.region, average, normal, goods: loaded.goods, item, now, reload: () => setTries((n) => n + 1) };
+    return { state: !place ? 'none' : loaded.key === key ? loaded.state : 'loading', stores, known: () => [...all.values()].sort((a, b) => (a.far ?? -1) - (b.far ?? -1)), store: (id) => all.get(id), prices, region: loaded.region, average, advert, adRegion: loaded.ads, normal, goods: loaded.goods, item, now, reload: () => setTries((n) => n + 1) };
   }, [loaded, s, shared, f, place, radius, now, key]);
 }
 

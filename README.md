@@ -33,8 +33,11 @@ Every price is one that somebody saw in a store. Nothing is made up, and nothing
 | Shoppers | Prices other people using Penny Aisle chose to share | Starts at zero and grows with use |
 | [Open Prices](https://prices.openfoodfacts.org) | Open Food Facts' public price database, downloaded daily | About 52,000 prices in December 2026, but 86% of them are in California and most towns have none |
 | [Average prices](https://www.bls.gov/cpi/factsheets/average-prices.htm) | Official monthly averages from the US Bureau of Labor Statistics | 33 of the 112 everyday items, by region where the region has one |
+| [Store ads](https://www.ams.usda.gov/market-news/retail) | What supermarkets advertise, averaged every week by the US Department of Agriculture | 37 of the 112 everyday items: meat, eggs, dairy and produce, in eight regions |
 
 The averages are never shown as a store's price. They answer a different question, "is this a good price?", or "what does a cart like this usually cost?", and that works in any town, even if you are the only one there using the app.
+
+The store ads come as PDF files. `scripts/update-adverts.ts` reads the numbers by where they stand on the page, then adds up the regions and compares them with the report's own figures for the whole country. If those don't agree, the report isn't used. An item shows its region's average only when at least 20 ads there have it, and otherwise the whole country's. The figures are for ordinary fresh food, and milk is milk of any fat content.
 
 ### Why not the stores' own websites or apps?
 
@@ -85,7 +88,7 @@ You need Node.js 22.18 or newer.
 npm ci          # install exactly what package-lock.json lists
 npm test        # run the tests
 
-# The data: stores and averages from the "data" branch, prices from Open Prices
+# The data: stores, averages and store ads from the "data" branch, prices from Open Prices
 git fetch origin data && git worktree add data origin/data
 node scripts/build-data.ts
 
@@ -93,11 +96,11 @@ npm run dev     # start a local server with live reload
 npm run build   # type check, then build the site into dist/
 ```
 
-Every push to `main` runs the tests and the build, then publishes the site to GitHub Pages. It is also published once a day, with the newest prices. Twice a month another job refreshes the store list and the averages.
+Every push to `main` runs the tests and the build, then publishes the site to GitHub Pages. It is also published once a day, with the newest prices. Twice a month another job refreshes the store list and the averages, and another looks for new store ads on Mondays, Fridays and Saturdays.
 
 ### How the code is laid out
 
-- `src/engine`: the rules, with no browser code. `cart.ts` compares carts, `street.ts` names streets and corners, `prices.ts` decides what counts as current, `catalog.ts` lists the everyday items, `match.ts` recognizes barcoded products, `units.ts` reads sizes, and `post.ts` writes and checks shared prices. `receipt.ts` turns rows of print into items and prices, `receipt-names.ts` works out what the short names mean, and `receipt-store.ts` which store it was.
+- `src/engine`: the rules, with no browser code. `cart.ts` compares carts, `street.ts` names streets and corners, `prices.ts` decides what counts as current, `catalog.ts` lists the everyday items, `match.ts` recognizes barcoded products, `units.ts` reads sizes, and `post.ts` writes and checks shared prices. `adverts.ts` reads the weekly reports on store ads, `receipt.ts` turns rows of print into items and prices, `receipt-names.ts` works out what the short names mean, and `receipt-store.ts` which store it was.
 - `src/reader`: finds and reads the print in a picture, in a worker so the page stays smooth. Its [models](src/reader/models/README.md) came from PaddleOCR.
 - `src/lib`: what's saved on the phone, the data for your area, the relays, the scanner.
 - `src/components`: one file per screen.
@@ -115,4 +118,4 @@ Bug reports and pull requests are welcome, and so are prices: share them in the 
 
 Penny Aisle is free software: you can redistribute it and change it under the terms of the [GNU Affero General Public License](LICENSE), version 3 or, if you prefer, any later version. It comes with no warranty. If you run a changed version as a website, the license asks you to offer its source code to the people who use it.
 
-The data has its own terms. Store locations are © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), and prices are from [Open Prices](https://prices.openfoodfacts.org) by Open Food Facts. Both are under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/), and so are the data files this site builds from them and the prices shared in the app. The averages and the ZIP code locations are US government data in the public domain. The food pictures are [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) by Microsoft (MIT license), and the typeface is [Archivo](https://github.com/Omnibus-Type/Archivo) (SIL Open Font License). Receipts are read with models from [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) (Apache License 2.0) running on [ONNX Runtime](https://github.com/microsoft/onnxruntime) (MIT license).
+The data has its own terms. Store locations are © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), and prices are from [Open Prices](https://prices.openfoodfacts.org) by Open Food Facts. Both are under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/), and so are the data files this site builds from them and the prices shared in the app. The averages, the store ads (US Department of Agriculture, Agricultural Marketing Service) and the ZIP code locations are US government data in the public domain. The food pictures are [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) by Microsoft (MIT license), and the typeface is [Archivo](https://github.com/Omnibus-Type/Archivo) (SIL Open Font License). Receipts are read with models from [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) (Apache License 2.0) running on [ONNX Runtime](https://github.com/microsoft/onnxruntime) (MIT license).

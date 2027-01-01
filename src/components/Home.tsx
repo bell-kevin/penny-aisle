@@ -94,6 +94,10 @@ function Row({ id, area, inCart }: { id: string; area: Area; inCart: boolean }) 
   const info = area.item(id);
   const best = compareItem(id, info.sizes[0], area.prices, area.now, area.normal).find((o) => !o.off);
   const usual = best ? null : area.average(id);
+  // Where there is no monthly average, this week's store ads give an idea.
+  const advert = best || usual ? null : area.advert(id);
+  const guide = usual ?? advert;
+  const guideText = guide && perText({ store: '', item: id, cents: guide.cents, amount: guide.amount, day: 0, from: 'open' }, info);
   const store = best && area.store(best.store);
   return (
     <li className="row">
@@ -109,7 +113,7 @@ function Row({ id, area, inCart }: { id: string; area: Area; inCart: boolean }) 
             </span>
           )}
           {best && <small>{ageText(best.price.day, area.now)}</small>}
-          {!best && <span>{usual ? `Usual price${usual.where === 'US' ? '' : `, ${usual.where}`}` : 'No price yet'}</span>}
+          {!best && <span>{guide ? `${usual ? 'Usual price' : 'In store ads'}${guide.where === 'US' ? '' : `, ${guide.where}`}` : 'No price yet'}</span>}
         </span>
         {best && (
           <span className={`row__price${best.current ? '' : ' row__price--old'}`}>
@@ -117,10 +121,10 @@ function Row({ id, area, inCart }: { id: string; area: Area; inCart: boolean }) 
             <small>{info.loose && best.price.amount === 16 ? 'per lb' : packText(best.price.amount, info.dim)}</small>
           </span>
         )}
-        {usual && (
+        {guideText && (
           <span className="row__usual">
-            {perText({ store: '', item: id, cents: usual.cents, amount: usual.amount, day: 0, from: 'open' }, info).rate}
-            <small>{perText({ store: '', item: id, cents: usual.cents, amount: usual.amount, day: 0, from: 'open' }, info).unit}</small>
+            {guideText.rate}
+            <small>{guideText.unit}</small>
           </span>
         )}
         </span>
