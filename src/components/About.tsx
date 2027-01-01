@@ -57,7 +57,8 @@ export function About({ area, toast }: { area: Area; toast: (t: string) => void 
 
       <h2>Your privacy</h2>
       <p>There is no account and no tracking. Your carts, your prices and your location or ZIP code stay in this browser, and a location is rounded to about half a mile. To find prices that shoppers near you shared, the app asks public servers for a whole area, more than 50 miles across.</p>
-      <p>When you share a price, the store, item, price and day go to public servers (Nostr relays). Those servers can see your internet address, as any website can. Every store and day gets its own throwaway signature, so your trips can't be linked. If you scan a barcode that isn't known here, its number is looked up at Open Food Facts.</p>
+      <p>A picture of a receipt is read on your phone and never leaves it. Only the items and prices on the list are saved. Your name, your member and card numbers, the cashier and the time of day are never kept. Items that aren't everyday ones stay on your phone, even when you share the rest.</p>
+      <p>When you share a price, the store, item, price and day go to public servers (Nostr relays). Those servers can see your internet address, as any website can. Every price gets its own throwaway signature and a blurred time, so nothing in it says which ones came from the same person or the same receipt. Where hardly anybody shares, somebody could still guess. If you scan a barcode that isn't known here, its number is looked up at Open Food Facts.</p>
 
       <h2>Keep a copy</h2>
       <p>Clearing this site's data in your browser deletes your carts and prices. A backup file brings them back, or moves them to another phone.</p>
@@ -70,7 +71,7 @@ export function About({ area, toast }: { area: Area; toast: (t: string) => void 
       <h2>Credits</h2>
       <p>
         Penny Aisle is free software under the AGPL. <a href="https://github.com/bell-kevin/penny-aisle">See the code</a>. Store locations © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Prices from{' '}
-        <a href="https://prices.openfoodfacts.org">Open Prices</a> and <a href="https://world.openfoodfacts.org">Open Food Facts</a>. Both are open data under the <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a>, and so are the prices shared here. Pictures: Fluent Emoji by Microsoft.
+        <a href="https://prices.openfoodfacts.org">Open Prices</a> and <a href="https://world.openfoodfacts.org">Open Food Facts</a>. Both are open data under the <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a>, and so are the prices shared here. Pictures: Fluent Emoji by Microsoft. Receipts are read with PaddleOCR's models and ONNX Runtime.
       </p>
     </main>
   );

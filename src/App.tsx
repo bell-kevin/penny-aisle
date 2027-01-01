@@ -49,6 +49,16 @@ export function App() {
     timer.current = setTimeout(() => setNote(null), undo ? 7000 : 4500);
   }, []);
 
+  // Big letters make the tabs at the bottom taller. What sits above them has to know by how much.
+  const tabs = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const bar = tabs.current;
+    if (!bar) return;
+    const watch = new ResizeObserver(() => document.documentElement.style.setProperty('--under', `${bar.offsetHeight}px`));
+    watch.observe(bar);
+    return () => watch.disconnect();
+  }, []);
+
   const [path, search = ''] = route.split('?');
   const params = new URLSearchParams(search);
 
@@ -119,7 +129,7 @@ export function App() {
       <footer className="foot">
         <a href="#about">How prices get here</a>
       </footer>
-      <nav className="tabs" aria-label="Main">
+      <nav className="tabs" aria-label="Main" ref={tabs}>
         <a href="#" aria-current={tab === 'prices' ? 'page' : undefined}>
           <Glyph name="search" />
           Prices

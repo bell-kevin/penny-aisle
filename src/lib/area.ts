@@ -18,6 +18,7 @@ export interface Store {
   lon: number;
   street: string;
   city: string;
+  zip: string;
   /** Miles away. Null for a store typed in without a place. */
   far: number | null;
 }
@@ -112,6 +113,8 @@ export interface Area {
   state: Loaded['state'];
   /** Stores in reach, nearest first, without the skipped ones. */
   stores: Store[];
+  /** Every store the phone knows of around here, nearest first, for recognizing a receipt. */
+  known: () => Store[];
   store: (id: string) => Store | undefined;
   prices: Price[];
   region: Region;
@@ -195,7 +198,7 @@ export function useArea(): Area {
     const all = new Map<string, Store>();
     for (const r of rows.values()) {
       const own = r[0].startsWith('my:');
-      all.set(r[0], { id: r[0], name: r[1], lat: r[2], lon: r[3], street: r[4] ?? '', city: r[5] ?? '', far: own || !place ? null : miles(place, { lat: r[2], lon: r[3] }) });
+      all.set(r[0], { id: r[0], name: r[1], lat: r[2], lon: r[3], street: r[4] ?? '', city: r[5] ?? '', zip: r[6] ?? '', far: own || !place ? null : miles(place, { lat: r[2], lon: r[3] }) });
     }
     const mine = new Set(s.mine.map((p) => p.store));
     const skip = new Set(s.skip);
@@ -234,7 +237,7 @@ export function useArea(): Area {
       const [name, dim, amount, of] = good ? [good[0], good[4], good[3], good[2]] : own ? [own.name, own.dim, own.amount, own.item ?? ''] : [id.replace(/^upc:/, 'Barcode '), 'ct' as Dim, 1, ''];
       return { id, name, icon: STAPLE.get(of)?.icon ?? 'label', dim, per: STAPLE.get(of)?.per ?? (dim === 'wt' ? 'oz' : dim === 'vol' ? 'floz' : 'each'), sizes: [amount], loose: false, staple: false };
     };
-    return { state: !place ? 'none' : loaded.key === key ? loaded.state : 'loading', stores, store: (id) => all.get(id), prices, region: loaded.region, average, normal, goods: loaded.goods, item, now, reload: () => setTries((n) => n + 1) };
+    return { state: !place ? 'none' : loaded.key === key ? loaded.state : 'loading', stores, known: () => [...all.values()].sort((a, b) => (a.far ?? -1) - (b.far ?? -1)), store: (id) => all.get(id), prices, region: loaded.region, average, normal, goods: loaded.goods, item, now, reload: () => setTries((n) => n + 1) };
   }, [loaded, s, shared, f, place, radius, now, key]);
 }
 

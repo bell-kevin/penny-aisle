@@ -19,7 +19,7 @@ Real prices around Mountain View, California, in December 2026. Most towns start
 1. **Say where you are.** Tap "Use my location", or type a ZIP code. The app lists the grocery stores near you, with the street, or the nearest corner if the map has no address.
 2. **Look up an item.** Each store's price looks like the tag on its shelf, with the unit price on the left. The yellow one is the cheapest.
 3. **Fill a cart.** Start from a ready-made one, such as Taco night, or build your own. The app adds up the whole cart at every store, and says when two stops beat one.
-4. **Add prices.** Pick your store once, then type `eggs 2.97`, `milk 3.49` and so on, the way a receipt reads. Or scan a barcode. You see right away whether a price is any good.
+4. **Add prices.** Take a picture of your receipt, check the short list, and save. Or type `eggs 2.97`, `milk 3.49` and so on, or scan a barcode. You see right away whether a price is any good.
 
 You can keep several carts, and send one to somebody as a link.
 
@@ -40,6 +40,18 @@ The averages are never shown as a store's price. They answer a different questio
 
 Their terms don't allow it. Kroger, for one, has a free interface for developers, but its terms (read in December 2026) don't allow keeping the prices or showing them publicly.
 
+### Receipts
+
+<img src="docs/receipt.png" width="32%" alt="The list read from a made-up receipt: the store, the day, one question about a size, and eight items that are ready">
+
+Your phone reads the picture itself: the store, the date, and every item with its price. The picture never leaves it. The first time, the browser downloads the reader (26 MB, once); after that it works without a signal. A long receipt can be taken in two or three parts.
+
+- **The receipt checks the reading.** When the prices add up to the subtotal that's printed on it, they were read right. When they don't, the app says so, and shows each row of the picture next to the price it read.
+- **It asks instead of guessing.** Receipts shorten names ("GV WHL MLK 1G") and often leave out the size. When the app isn't sure what something is or how big it is, it asks, and remembers the answer for next time. A question you skip is left out.
+- **Only everyday items can be shared.** Everything else on the receipt stays on your phone, under its printed name. Your name, member number, card number, the cashier and the time of day aren't kept at all.
+
+It was tried on real receipts from Walmart, Target, Trader Joe's and others, and on made-up ones laid out like those of Costco, Kroger stores and WinCo. Clear pictures read well. Faded print and deep folds lose rows, and it says when that happens.
+
 ## What counts as cheapest
 
 - One item is compared by unit price, so a gallon and a half gallon compare fairly.
@@ -53,7 +65,7 @@ Their terms don't allow it. Kroger, for one, has a free interface for developers
 There is no server behind this site and no database to pay for. Shared prices are small signed notes on public [Nostr](https://nostr.com) relays, which take notes from anyone for free. Every phone reads them from several relays and checks each one itself.
 
 - A note holds the store's OpenStreetMap id, the item's id or barcode, the size, the price and the day. It has no free text, so there is nothing rude to show and nothing to moderate.
-- Every store and day gets its own throwaway key, so nobody can string one person's shopping trips together. The relays can see your internet address, as any website can.
+- Every price gets a throwaway key of its own and a time picked at random from the last twelve hours, and a receipt's prices go out in no order. So nothing in the notes says which of them came from the same receipt or the same person. It isn't perfect: the relays see your internet address, as any website can, and which notes arrive together, and in a town where only one person shares, anybody could guess.
 - A note is ignored unless its signature is right, its store really is in that place, its price is possible, and it shows a bit of computing work, which slows down flooding.
 - Notes ask to be deleted after 180 days. Removing a shared price asks the relays to drop it at once.
 
@@ -61,7 +73,7 @@ None of that stops a determined person from posting wrong prices. The rules abov
 
 ## Privacy and offline
 
-Your carts, prices and place are saved in your browser and never leave it, except the prices you choose to share. The browser asks for your location only when you tap the button, and the app rounds it to about half a mile. Once you've allowed it, the app looks again when you come back, so the stores are the ones around you. The store list is part of the site, and shared prices are asked for by the area, more than 50 miles across, so nobody gets your exact spot. Scanning an unknown barcode asks Open Food Facts what it is; the camera picture stays on the phone.
+Your carts, prices and place are saved in your browser and never leave it, except the prices you choose to share. The browser asks for your location only when you tap the button, and the app rounds it to about half a mile. Once you've allowed it, the app looks again when you come back, so the stores are the ones around you. The store list is part of the site, and shared prices are asked for by the area, more than 50 miles across, so nobody gets your exact spot. Scanning an unknown barcode asks Open Food Facts what it is; the camera picture stays on the phone. Pictures of receipts are read on the phone too, and forgotten as soon as you save or throw away the list.
 
 After the first visit the app opens without a signal, with the prices it last saw. Clearing the browser's data for the site clears your prices too, so there's a backup file under "How prices get here".
 
@@ -85,7 +97,8 @@ Every push to `main` runs the tests and the build, then publishes the site to Gi
 
 ### How the code is laid out
 
-- `src/engine`: the rules, with no browser code. `cart.ts` compares carts, `street.ts` names streets and corners, `prices.ts` decides what counts as current, `catalog.ts` lists the everyday items, `match.ts` recognizes barcoded products, `units.ts` reads sizes, and `post.ts` writes and checks shared prices.
+- `src/engine`: the rules, with no browser code. `cart.ts` compares carts, `street.ts` names streets and corners, `prices.ts` decides what counts as current, `catalog.ts` lists the everyday items, `match.ts` recognizes barcoded products, `units.ts` reads sizes, and `post.ts` writes and checks shared prices. `receipt.ts` turns rows of print into items and prices, `receipt-names.ts` works out what the short names mean, and `receipt-store.ts` which store it was.
+- `src/reader`: finds and reads the print in a picture, in a worker so the page stays smooth. Its [models](src/reader/models/README.md) came from PaddleOCR.
 - `src/lib`: what's saved on the phone, the data for your area, the relays, the scanner.
 - `src/components`: one file per screen.
 - `scripts`: builds the data files.
@@ -102,4 +115,4 @@ Bug reports and pull requests are welcome, and so are prices: share them in the 
 
 Penny Aisle is free software: you can redistribute it and change it under the terms of the [GNU Affero General Public License](LICENSE), version 3 or, if you prefer, any later version. It comes with no warranty. If you run a changed version as a website, the license asks you to offer its source code to the people who use it.
 
-The data has its own terms. Store locations are © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), and prices are from [Open Prices](https://prices.openfoodfacts.org) by Open Food Facts. Both are under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/), and so are the data files this site builds from them and the prices shared in the app. The averages and the ZIP code locations are US government data in the public domain. The food pictures are [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) by Microsoft (MIT license), and the typeface is [Archivo](https://github.com/Omnibus-Type/Archivo) (SIL Open Font License).
+The data has its own terms. Store locations are © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), and prices are from [Open Prices](https://prices.openfoodfacts.org) by Open Food Facts. Both are under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/), and so are the data files this site builds from them and the prices shared in the app. The averages and the ZIP code locations are US government data in the public domain. The food pictures are [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) by Microsoft (MIT license), and the typeface is [Archivo](https://github.com/Omnibus-Type/Archivo) (SIL Open Font License). Receipts are read with models from [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) (Apache License 2.0) running on [ONNX Runtime](https://github.com/microsoft/onnxruntime) (MIT license).

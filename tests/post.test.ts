@@ -120,3 +120,51 @@ test('sends to every relay and reads each price once, whatever some relays do', 
   await sendToRelays([dropNote(fixed.id, key)], { relays: ['a'], open, patience: 300 });
   assert.equal(good.kept.length, 0);
 });
+
+test('the prices of one receipt go out with nothing that ties them together', async () => {
+  const { change, saved } = await import('../src/lib/saved.ts');
+  const { keep, shareWaiting } = await import('../src/lib/share.ts');
+  const sent = new Map<string, Note>();
+  // A relay of our own. Nothing here reaches a real one.
+  const real = globalThis.WebSocket;
+  globalThis.WebSocket = class {
+    onopen?: () => void;
+    onmessage?: (e: { data: string }) => void;
+    constructor() {
+      setTimeout(() => this.onopen?.());
+    }
+    send(text: string) {
+      const [what, n] = JSON.parse(text);
+      if (what !== 'EVENT') return;
+      sent.set(n.id, n);
+      setTimeout(() => this.onmessage?.({ data: JSON.stringify(['OK', n.id, true, '']) }));
+    }
+    close() {}
+  } as never;
+  try {
+    const items = ['eggs', 'butter', 'rice', 'bananas'];
+    const receipt = items.map((item) => ({ store: 'w123', item, cents: 297, amount: 16, day: DAY, from: 'me' as const, label: 'PRINTED NAME', waiting: true }));
+    keep([...receipt, { store: 'w123', item: 'own:abc', cents: 999, amount: 1, day: DAY, from: 'me' }]);
+    assert.deepEqual(await shareWaiting(() => AT), { sent: 4, left: 0 });
+    const notes = [...sent.values()];
+    const now = Date.now() / 1000;
+    assert.equal(notes.length, 4);
+    assert.equal(new Set(notes.map((n) => n.pubkey)).size, 4, 'a key for each');
+    assert.ok(new Set(notes.map((n) => n.created_at)).size > 1, 'not all at one time');
+    assert.ok(notes.every((n) => n.created_at <= now && n.created_at > now - 13 * 3600));
+    assert.ok(!/PRINTED|own:|999/.test(JSON.stringify(notes.map((n) => [n.tags, n.content]))), 'nothing else of the receipt');
+
+    // A correction replaces the wrong price, so it has to come from the same key, and later.
+    sent.clear();
+    keep([{ ...receipt[0]!, cents: 279 }]);
+    await shareWaiting(() => AT);
+    const [fixed] = [...sent.values()];
+    const wrong = notes.find((n) => n.tags[0]![1]!.includes('/eggs/'))!;
+    assert.equal(fixed!.pubkey, wrong.pubkey);
+    assert.ok(fixed!.created_at >= wrong.created_at);
+    assert.equal(saved().mine.filter((p) => p.item === 'eggs').length, 1);
+  } finally {
+    globalThis.WebSocket = real;
+    change(() => ({ mine: [] }));
+  }
+});
