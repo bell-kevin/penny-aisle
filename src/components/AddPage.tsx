@@ -2,18 +2,21 @@ import { useMemo, useState } from 'react';
 import { isFor } from '../engine/cart.ts';
 import { canShare } from '../engine/post.ts';
 import { isCurrent } from '../engine/prices.ts';
-import { streetWords } from '../engine/street.ts';
 import { PER, money, readSize, sizeText, unitMoney } from '../engine/units.ts';
 import type { Dim } from '../engine/units.ts';
-import type { Area, ItemInfo, Store } from '../lib/area.ts';
+import type { Area } from '../lib/area.ts';
 import { lookUp } from '../lib/barcode.ts';
 import { findGoods, findStaples, readPrice, splitPrice } from '../lib/find.ts';
 import { activeCart, change, id as newId, useSaved } from '../lib/saved.ts';
 import type { MyPrice } from '../lib/saved.ts';
+import { likely, sizesOf } from '../lib/choices.ts';
+import { useReading } from '../lib/receipt.ts';
 import { keep, shareWaiting } from '../lib/share.ts';
-import { Food, Glyph, Sheet, storeLine } from './bits.tsx';
+import { Food, Glyph, storeLine } from './bits.tsx';
 import { PlaceForm } from './PlaceForm.tsx';
+import { ReceiptButtons, ReceiptCheck } from './Receipt.tsx';
 import { Scanner } from './Scanner.tsx';
+import { StoreSheet } from './StoreSheet.tsx';
 
 interface Draft {
   item: string;
@@ -22,18 +25,10 @@ interface Draft {
   sale: boolean;
 }
 
-/** Loose food is priced by the pound, so that comes first when typing what a shelf says. */
-const sizesOf = (info: ItemInfo) => (info.loose ? [16, ...info.sizes.filter((a) => a !== 16)] : info.sizes);
-
-/** Nearest first, except that dollar stores count as three miles farther: most people buy their groceries elsewhere. */
-const likely = (stores: Store[]) => {
-  const rank = (x: Store) => (x.far ?? -1) + (/^(dollar |family dollar)/i.test(x.name) ? 3 : 0);
-  return [...stores].sort((a, b) => rank(a) - rank(b));
-};
-
 /** One screen for one price or a whole receipt: pick the store once, then type prices down the list. */
 export function AddPage({ area, params, toast }: { area: Area; params: URLSearchParams; toast: (t: string) => void }) {
   const s = useSaved();
+  const reading = useReading();
   const [storeId, setStore] = useState(() => params.get('store') ?? '');
   const store = area.store(storeId || s.lastStore) ?? likely(area.stores)[0];
   const [picking, setPicking] = useState(false);
@@ -118,6 +113,7 @@ export function AddPage({ area, params, toast }: { area: Area; params: URLSearch
     toast(left ? `Saved here. ${left === 1 ? "One price isn't" : `${left} prices aren't`} shared yet; that is tried again next time.` : `Saved and shared ${sent === 1 ? '1 price' : `${sent} prices`}`);
   }
 
+  if (reading.phase !== 'idle') return <ReceiptCheck area={area} fallback={store} toast={toast} />;
   if (!store && area.state === 'loading')
     return (
       <main>
@@ -143,6 +139,7 @@ export function AddPage({ area, params, toast }: { area: Area; params: URLSearch
   return (
     <main className="add">
       <h1 className="quiet-text">Add prices</h1>
+      {!rows.length && !typed.text && <ReceiptButtons />}
       <button type="button" className="storepick" onClick={() => setPicking(true)}>
         <Glyph name="pin" />
         <span>
@@ -196,7 +193,7 @@ export function AddPage({ area, params, toast }: { area: Area; params: URLSearch
           ))}
         </ul>
       ) : (
-        !typed.text && <p className="hint">Type an item and its price together, like on a receipt: "milk 3.49". Or scan the barcode.</p>
+        !typed.text && <p className="hint">No receipt? Type an item and its price together: "milk 3.49". Or scan the barcode.</p>
       )}
 
       {ready.length > 0 && (
@@ -308,57 +305,5 @@ function Verdict({ item, cents, amount, area }: { item: string; cents: number; a
       {unit}
       {best ? (rate <= best ? ', the best near you' : `; ${unitMoney(best * per.amount)} is the best near you`) : ''}
     </p>
-  );
-}
-
-function StoreSheet({ area, onClose, onPick }: { area: Area; onClose: () => void; onPick: (id: string) => void }) {
-  const s = useSaved();
-  const [query, setQuery] = useState('');
-  const used = new Set(s.mine.map((p) => p.store));
-  const q = streetWords(query.trim());
-  const list = likely(area.stores)
-    .filter((x) => !q || streetWords(`${x.name} ${x.street} ${x.city}`).includes(q))
-    .sort((a, b) => Number(used.has(b.id)) - Number(used.has(a.id)))
-    .slice(0, 30);
-  const pick = (x: Store | string) => {
-    onPick(typeof x === 'string' ? x : x.id);
-    onClose();
-  };
-  function own() {
-    const id = `my:${newId()}`;
-    change((x) => ({ stores: [...x.stores, [id, query.trim().slice(0, 40), 0, 0, '', '', '']], lastStore: id }));
-    pick(id);
-  }
-  return (
-    <Sheet title="Which store?" onClose={onClose}>
-      <label className="field">
-        <Glyph name="search" />
-        <span className="quiet-text">Find a store</span>
-        <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Store name or street" autoComplete="off" />
-      </label>
-      <ul className="hits hits--stores">
-        {list.map((x) => (
-          <li key={x.id}>
-            <button type="button" onClick={() => pick(x)}>
-              <span>
-                <strong>{x.name}</strong>
-                <small>{storeLine(x)}</small>
-              </span>
-            </button>
-          </li>
-        ))}
-        {q.length > 1 && (
-          <li>
-            <button type="button" onClick={own}>
-              <Glyph name="plus" />
-              <span>
-                <strong>Add "{query.trim()}"</strong>
-                <small>Not on the map, so its prices stay on this phone</small>
-              </span>
-            </button>
-          </li>
-        )}
-      </ul>
-    </Sheet>
   );
 }

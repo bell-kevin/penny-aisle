@@ -20,7 +20,11 @@ export interface Saved {
   lastStore: string;
   /** Stores this shopper doesn't want to see. */
   skip: string[];
+  /** What this shopper said a name on a receipt means (see nameKey), so it is asked only once. */
+  names: Record<string, Meaning>;
 }
+/** An item and a size. An empty item means "leave this one out". */
+export type Meaning = [item: string, amount: number];
 export interface Place {
   name: string;
   lat: number;
@@ -36,6 +40,8 @@ export interface MyPrice extends Price {
   sent?: { id: string; key: string };
   /** Should be shared, but the relays couldn't be reached yet. */
   waiting?: boolean;
+  /** The key of the note that this price corrects. */
+  key?: string;
 }
 export interface OwnItem {
   name: string;
@@ -48,7 +54,7 @@ export interface OwnItem {
 const KEY = 'penny-aisle';
 export const id = () => Math.random().toString(36).slice(2, 9);
 const FIRST: Cart = { id: 'first', name: 'My cart', lines: [] };
-const EMPTY: Saved = { place: null, radius: 10, carts: [FIRST], cart: FIRST.id, mine: [], stores: [], items: {}, lastStore: '', skip: [] };
+const EMPTY: Saved = { place: null, radius: 10, carts: [FIRST], cart: FIRST.id, mine: [], stores: [], items: {}, lastStore: '', skip: [], names: {} };
 
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const isStr = (v: unknown): v is string => typeof v === 'string';
@@ -74,6 +80,9 @@ export function restore(raw: unknown): Saved {
     items,
     lastStore: isStr(s.lastStore) ? s.lastStore : '',
     skip: Array.isArray(s.skip) ? s.skip.filter(isStr) : [],
+    names: Object.fromEntries(
+      Object.entries(s.names && typeof s.names === 'object' ? s.names : {}).filter(([, v]) => Array.isArray(v) && isStr(v[0]) && isNum(v[1]) && v[1] >= 0),
+    ),
   };
 }
 

@@ -22,6 +22,7 @@ const PATHS = {
   trash: 'M5 7h14M10 7V4.8h4V7M7 7l.8 12.2h8.4L17 7',
   edit: 'M5 19h3.4L19 8.4 15.6 5 5 15.6V19Z',
   go: 'm9 6 6 6-6 6',
+  camera: 'M4 8.5A1.5 1.5 0 0 1 5.5 7h2.3l1.5-2.2h5.4L16.2 7h2.3A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5v-9ZM12 16.2a3.4 3.4 0 1 0 0-6.8 3.4 3.4 0 0 0 0 6.8Z',
 } as const;
 
 export function Glyph({ name }: { name: keyof typeof PATHS }) {
